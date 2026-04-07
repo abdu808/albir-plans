@@ -8,7 +8,11 @@ const path = require('path')
 const app = express()
 
 // ── Security
-app.use(helmet())
+//app.use(helmet())
+
+app.use(helmet({
+  contentSecurityPolicy: false,
+}))
 app.use(cors({
   origin: process.env.CORS_ORIGIN || '*',
   credentials: true
