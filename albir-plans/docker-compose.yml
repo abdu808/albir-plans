@@ -1,0 +1,73 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: albir_plans_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: albir_plans
+      POSTGRES_USER: albir_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U albir_user -d albir_plans"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    image: albir-plans-api
+    container_name: albir_plans_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://albir_user:${DB_PASSWORD}@postgres:5432/albir_plans
+      JWT_SECRET: ${JWT_SECRET}
+      NODE_ENV: production
+      PORT: 3000
+      APP_URL: https://plans.aqiltech.sa
+      CORS_ORIGIN: https://plans.aqiltech.sa
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      # واتساب
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER}
+      EVOLUTION_API_URL: ${EVOLUTION_API_URL}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE}
+      JAWALY_API_KEY: ${JAWALY_API_KEY}
+      JAWALY_API_SECRET: ${JAWALY_API_SECRET}
+      JAWALY_SENDER: ${JAWALY_SENDER}
+      META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN}
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - internal
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.albir-plans.rule=Host(`plans.aqiltech.sa`)"
+      - "traefik.http.routers.albir-plans.entrypoints=https"
+      - "traefik.http.routers.albir-plans.tls=true"
+      - "traefik.http.routers.albir-plans.tls.certresolver=letsencrypt"
+      - "traefik.http.services.albir-plans.loadbalancer.server.port=3000"
+      - "traefik.http.routers.albir-plans-http.rule=Host(`plans.aqiltech.sa`)"
+      - "traefik.http.routers.albir-plans-http.entrypoints=http"
+      - "traefik.http.routers.albir-plans-http.middlewares=albir-redirect"
+      - "traefik.http.middlewares.albir-redirect.redirectscheme.scheme=https"
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  internal:
+    driver: bridge
+  coolify:
+    external: true

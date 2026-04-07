@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام متابعة الخطة | جمعية البر الخيرية بصبيا</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green-dark:  #0F2D1C;
+      --green-mid:   #1A5C38;
+      --green-light: #2E8A55;
+      --green-pale:  #E6F4EC;
+      --green-xpale: #F3FAF6;
+      --gold:        #C8A020;
+      --gold-pale:   #FDF5DD;
+      --red:         #C0392B;
+      --red-pale:    #FDECEA;
+      --orange:      #C07020;
+      --orange-pale: #FEF3E6;
+      --blue:        #1565C0;
+      --blue-pale:   #E8F0FA;
+      --gray-1:      #F5F5F5;
+      --gray-2:      #E0E0E0;
+      --gray-3:      #9E9E9E;
+      --gray-4:      #424242;
+      --white:       #FFFFFF;
+      --shadow-sm:   0 1px 4px rgba(0,0,0,.08);
+      --shadow-md:   0 4px 16px rgba(0,0,0,.10);
+      --radius:      10px;
+      --radius-sm:   6px;
+      --font:        'Segoe UI', 'Noto Kufi Arabic', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--gray-1);
+      color: var(--gray-4);
+      min-height: 100vh;
+      direction: rtl;
+    }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; font-family: var(--font); }
+    input, select, textarea { font-family: var(--font); }
+
+    /* ── Layout ── */
+    #app { display: flex; min-height: 100vh; }
+    #sidebar {
+      width: 240px; background: var(--green-dark);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; right: 0;
+      height: 100vh; z-index: 100;
+      transition: transform .3s;
+    }
+    #main {
+      margin-right: 240px; flex: 1;
+      display: flex; flex-direction: column;
+      min-height: 100vh;
+    }
+    #topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-2);
+      padding: 0 24px; height: 60px;
+      display: flex; align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+    #content { padding: 24px; flex: 1; }
+
+    /* ── Sidebar ── */
+    .sidebar-logo {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .sidebar-logo .org-name {
+      color: var(--white); font-size: 13px;
+      font-weight: 600; line-height: 1.4;
+    }
+    .sidebar-logo .sys-name {
+      color: rgba(255,255,255,.5); font-size: 11px;
+      margin-top: 3px;
+    }
+    .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .nav-section { padding: 8px 16px 4px;
+      color: rgba(255,255,255,.35); font-size: 10px;
+      letter-spacing: .05em; font-weight: 600;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; color: rgba(255,255,255,.7);
+      font-size: 14px; cursor: pointer;
+      transition: background .15s, color .15s;
+      border-right: 3px solid transparent;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: var(--white); }
+    .nav-item.active {
+      background: rgba(255,255,255,.1); color: var(--white);
+      border-right-color: var(--gold);
+    }
+    .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+    .sidebar-user {
+      padding: 16px 20px;
+      border-top: 1px solid rgba(255,255,255,.1);
+      color: rgba(255,255,255,.7); font-size: 13px;
+    }
+    .sidebar-user .user-name { color: var(--white); font-weight: 600; }
+    .sidebar-user .user-role { font-size: 11px; margin-top: 2px; }
+
+    /* ── Topbar ── */
+    .topbar-title { font-size: 16px; font-weight: 600; color: var(--green-dark); }
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+    .btn-logout {
+      background: none; border: 1px solid var(--gray-2);
+      color: var(--gray-3); font-size: 13px;
+      padding: 6px 14px; border-radius: var(--radius-sm);
+    }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--white); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--gray-2);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--green-dark); }
+    .card-body { padding: 20px; }
+
+    /* ── Stat Cards ── */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--white); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 8px;
+      border-top: 4px solid transparent;
+    }
+    .stat-card.green { border-top-color: var(--green-mid); }
+    .stat-card.gold  { border-top-color: var(--gold); }
+    .stat-card.red   { border-top-color: var(--red); }
+    .stat-card.blue  { border-top-color: var(--blue); }
+    .stat-val { font-size: 32px; font-weight: 700; line-height: 1; }
+    .stat-val.green { color: var(--green-mid); }
+    .stat-val.gold  { color: var(--gold); }
+    .stat-val.red   { color: var(--red); }
+    .stat-val.blue  { color: var(--blue); }
+    .stat-label { font-size: 13px; color: var(--gray-3); }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      background: var(--green-dark); color: var(--white);
+      padding: 11px 16px; text-align: right; font-weight: 500;
+      font-size: 13px;
+    }
+    td { padding: 12px 16px; border-bottom: 1px solid var(--gray-2); }
+    tr:hover td { background: var(--green-xpale); }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── Status Badges ── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 100px;
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+    }
+    .badge-pending     { background: var(--gray-1); color: var(--gray-3); }
+    .badge-in_progress { background: var(--blue-pale); color: var(--blue); }
+    .badge-done        { background: var(--green-pale); color: var(--green-mid); }
+    .badge-delayed     { background: var(--red-pale); color: var(--red); }
+    .badge-cancelled   { background: var(--gray-2); color: var(--gray-3); }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 9px 18px; border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 500; border: none;
+      transition: opacity .15s, background .15s;
+    }
+    .btn:hover { opacity: .88; }
+    .btn-primary { background: var(--green-mid); color: var(--white); }
+    .btn-gold    { background: var(--gold); color: var(--white); }
+    .btn-danger  { background: var(--red); color: var(--white); }
+    .btn-outline {
+      background: none; border: 1.5px solid var(--green-mid);
+      color: var(--green-mid);
+    }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ── Progress Bar ── */
+    .progress-bar {
+      height: 6px; background: var(--gray-2);
+      border-radius: 3px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--green-mid);
+      border-radius: 3px; transition: width .4s;
+    }
+    .progress-fill.red { background: var(--red); }
+    .progress-fill.gold { background: var(--gold); }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block; font-size: 13px; font-weight: 500;
+      color: var(--gray-4); margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%; padding: 9px 12px;
+      border: 1.5px solid var(--gray-2);
+      border-radius: var(--radius-sm); font-size: 14px;
+      transition: border-color .15s;
+    }
+    .form-control:focus {
+      outline: none; border-color: var(--green-mid);
+    }
+    select.form-control { appearance: none; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; padding: 20px;
+    }
+    .modal {
+      background: var(--white); border-radius: var(--radius);
+      width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .modal-header {
+      padding: 18px 20px; border-bottom: 1px solid var(--gray-2);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; color: var(--green-dark); }
+    .modal-close {
+      background: none; border: none; font-size: 20px;
+      color: var(--gray-3); line-height: 1;
+    }
+    .modal-body { padding: 20px; }
+    .modal-footer {
+      padding: 16px 20px; border-top: 1px solid var(--gray-2);
+      display: flex; gap: 10px; justify-content: flex-end;
+    }
+
+    /* ── Login Page ── */
+    #login-page {
+      min-height: 100vh; display: flex;
+      align-items: center; justify-content: center;
+      background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
+    }
+    .login-card {
+      background: var(--white); border-radius: 16px;
+      padding: 40px; width: 380px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+    .login-logo { text-align: center; margin-bottom: 28px; }
+    .login-logo .org { font-size: 18px; font-weight: 700; color: var(--green-dark); }
+    .login-logo .sys { font-size: 13px; color: var(--gray-3); margin-top: 4px; }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center; padding: 60px 20px;
+      color: var(--gray-3);
+    }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── Axis Color Strip ── */
+    .axis-strip {
+      width: 4px; border-radius: 2px; flex-shrink: 0;
+    }
+
+    /* ── Alerts ── */
+    .alert {
+      padding: 12px 16px; border-radius: var(--radius-sm);
+      font-size: 14px; margin-bottom: 16px;
+    }
+    .alert-danger { background: var(--red-pale); color: var(--red); }
+    .alert-success { background: var(--green-pale); color: var(--green-mid); }
+
+    /* ── Activity Row ── */
+    .activity-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 14px 16px; border-bottom: 1px solid var(--gray-2);
+      transition: background .1s;
+    }
+    .activity-row:hover { background: var(--green-xpale); }
+    .activity-row:last-child { border-bottom: none; }
+    .activity-content { flex: 1; }
+    .activity-title { font-size: 14px; font-weight: 500; color: var(--gray-4); }
+    .activity-meta { font-size: 12px; color: var(--gray-3); margin-top: 4px; }
+
+    /* ── Grids ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      #sidebar { transform: translateX(100%); }
+      #sidebar.open { transform: translateX(0); }
+      #main { margin-right: 0; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Utility ── */
+    .hidden { display: none !important; }
+    .text-muted { color: var(--gray-3); font-size: 13px; }
+    .text-danger { color: var(--red); }
+    .text-success { color: var(--green-mid); }
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .gap-8 { gap: 8px; }
+    .gap-12 { gap: 12px; }
+    .justify-between { justify-content: space-between; }
+    .w-full { width: 100%; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════════════
+const API = '/api'
+
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+const state = {
+  user: null,
+  token: localStorage.getItem('token'),
+  page: 'dashboard',
+  data: {},
+  loading: false,
+  modal: null,
+}
+
+// ════════════════════════════════════════════════════════════
+// API HELPER
+// ════════════════════════════════════════════════════════════
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  }
+  if (state.token) opts.headers['Authorization'] = `Bearer ${state.token}`
+  if (body) opts.body = JSON.stringify(body)
+
+  const res = await fetch(API + path, opts)
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || 'خطأ في الخادم')
+  return data
+}
+
+// ════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════
+async function login(phone, password) {
+  const data = await api('POST', '/auth/login', { phone, password })
+  state.token = data.token
+  state.user = data.user
+  localStorage.setItem('token', data.token)
+  render()
+}
+
+async function loadMe() {
+  try {
+    const data = await api('GET', '/auth/me')
+    state.user = data.user
+  } catch {
+    state.token = null
+    localStorage.removeItem('token')
+  }
+}
+
+function logout() {
+  state.token = null
+  state.user = null
+  localStorage.removeItem('token')
+  render()
+}
+
+// ════════════════════════════════════════════════════════════
+// DATA LOADERS
+// ════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  state.data.dashboard = await api('GET', '/dashboard')
+}
+
+async function loadMyTasks() {
+  state.data.myTasks = await api('GET', '/activities/my')
+}
+
+async function loadAxes() {
+  state.data.axes = await api('GET', '/axes')
+}
+
+async function loadUsers() {
+  state.data.users = await api('GET', '/users')
+}
+
+async function loadActivities(filters = {}) {
+  const qs = new URLSearchParams(filters).toString()
+  state.data.activities = await api('GET', `/activities${qs ? '?' + qs : ''}`)
+}
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+const STATUS_AR = {
+  pending: 'لم يبدأ',
+  in_progress: 'جارٍ',
+  done: 'مكتمل',
+  delayed: 'متأخر',
+  cancelled: 'ملغي',
+}
+const RECUR_AR = {
+  once: 'مرة واحدة', weekly: 'أسبوعي', monthly: 'شهري',
+  quarterly: 'ربعي', biannual: 'نصف سنوي', annual: 'سنوي', on_demand: 'عند الطلب',
+}
+
+function badge(status) {
+  return `<span class="badge badge-${status}">${STATUS_AR[status] || status}</span>`
+}
+
+function formatDate(d) {
+  if (!d) return '—'
+  return new Date(d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function isOverdue(d, status) {
+  if (!d || status === 'done' || status === 'cancelled') return false
+  return new Date(d) < new Date()
+}
+
+function pct(done, total) {
+  if (!total) return 0
+  return Math.round((done / total) * 100)
+}
+
+// ════════════════════════════════════════════════════════════
+// PAGES
+// ════════════════════════════════════════════════════════════
+
+// ── LOGIN PAGE ──────────────────────────────────────────────
+function renderLogin() {
+  return `
+    <div id="login-page">
+      <div class="login-card">
+        <div class="login-logo">
+          <div class="org">جمعية البر الخيرية بصبيا</div>
+          <div class="sys">نظام متابعة الخطة التشغيلية 2026</div>
+        </div>
+        <div id="login-error"></div>
+        <div class="form-group">
+          <label class="form-label">رقم الجوال</label>
+          <input id="inp-phone" type="tel" class="form-control" placeholder="05xxxxxxxx" dir="ltr">
+        </div>
+        <div class="form-group">
+          <label class="form-label">كلمة المرور</label>
+          <input id="inp-pass" type="password" class="form-control" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary w-full" id="btn-login" style="margin-top:8px">
+          تسجيل الدخول
+        </button>
+      </div>
+    </div>
+  `
+}
+
+// ── DASHBOARD PAGE ──────────────────────────────────────────
+function renderDashboard() {
+  const d = state.data.dashboard
+  if (!d) return '<div class="empty-state"><div class="icon">⏳</div><p>جارٍ التحميل...</p></div>'
+
+  const s = d.summary?.status || {}
+  const done = s.done || 0
+  const inProgress = s.in_progress || 0
+  const delayed = s.delayed || 0
+  const pending = s.pending || 0
+  const total = done + inProgress + delayed + pending
+
+  return `
+    <div class="stats-grid">
+      <div class="stat-card green">
+        <div class="stat-val green">${done}</div>
+        <div class="stat-label">✅ أنشطة مكتملة</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-val blue">${inProgress}</div>
+        <div class="stat-label">🔄 جارٍ التنفيذ</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-val red">${delayed}</div>
+        <div class="stat-label">⚠️ متأخرة</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-val gold">${pct(done, total)}%</div>
+        <div class="stat-label">📊 نسبة الإنجاز الكلية</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- أداء المحاور -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">أداء المحاور السبعة</span>
+        </div>
+        <div style="padding: 0">
+          ${(d.axis_performance || []).map(ax => `
+            <div style="padding:14px 20px; border-bottom:1px solid var(--gray-2)">
+              <div class="flex justify-between items-center" style="margin-bottom:6px">
+                <span style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px">
+                  <span style="width:10px;height:10px;border-radius:50%;background:${ax.color};display:inline-block"></span>
+                  ${ax.name}
+                </span>
+                <span style="font-size:13px;font-weight:600;color:${ax.delayed > 0 ? 'var(--red)' : 'var(--green-mid)'}">
+                  ${ax.completion_rate || 0}%
+                </span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill ${ax.delayed > 0 ? 'gold' : ''}"
+                  style="width:${ax.completion_rate || 0}%"></div>
+              </div>
+              <div class="flex gap-12 mt-16" style="margin-top:6px">
+                <span class="text-muted">✅ ${ax.done}</span>
+                <span class="text-muted">🔄 ${ax.in_progress}</span>
+                <span style="font-size:12px;color:var(--red)">⚠️ ${ax.delayed}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <!-- المتأخرات -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" style="color:var(--red)">⚠️ أنشطة متأخرة</span>
+            <span class="badge badge-delayed">${(d.overdue || []).length}</span>
+          </div>
+          <div style="max-height:220px;overflow-y:auto">
+            ${d.overdue?.length ? d.overdue.map(a => `
+              <div class="activity-row" onclick="openActivity('${a.id}')">
+                <div style="width:3px;border-radius:2px;background:${a.color};align-self:stretch;flex-shrink:0"></div>
+                <div class="activity-content">
+                  <div class="activity-title">${a.title}</div>
+                  <div class="activity-meta">${a.owner_name || '—'} • موعد: ${formatDate(a.due_date)}</div>
+                </div>
+              </div>
+            `).join('') : '<div class="empty-state" style="padding:30px"><p>لا توجد تأخيرات 🎉</p></div>'}
+          </div>
+        </div>
+
+        <!-- القادمة خلال 7 أيام -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📅 مقررة خلال 7 أيام</span>
+            <span class="badge badge-in_progress">${(d.upcoming || []).length}</span>
+          </div>
+          <div style="max-height:200px;overflow-y:auto">
+            ${d.upcoming?.length ? d.upcoming.map(a => `
+              <div class="activity-row" onclick="openActivity('${a.id}')">
+                <div style="width:3px;border-radius:2px;background:${a.color};align-self:stretch;flex-shrink:0"></div>
+                <div class="activity-content">
+                  <div class="activity-title">${a.title}</div>
+                  <div class="activity-meta">${a.owner_name || '—'} • ${formatDate(a.due_date)}</div>
+                </div>
+              </div>
+            `).join('') : '<div class="empty-state" style="padding:24px"><p>لا يوجد</p></div>'}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- آخر التحديثات -->
+    <div class="card mt-24" style="margin-top:20px">
+      <div class="card-header"><span class="card-title">🕐 آخر التحديثات</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>النشاط</th><th>المبادرة</th><th>الموظف</th>
+            <th>الحالة السابقة</th><th>الحالة الجديدة</th><th>التوقيت</th>
+          </tr></thead>
+          <tbody>
+            ${(d.recent_logs || []).map(l => `
+              <tr>
+                <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.activity_title || '—'}</td>
+                <td>${l.initiative_name || '—'}</td>
+                <td>${l.user_name || '—'}</td>
+                <td>${badge(l.old_status)}</td>
+                <td>${badge(l.new_status)}</td>
+                <td class="text-muted">${formatDate(l.created_at)}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" class="empty-state" style="padding:24px">لا يوجد</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `
+}
+
+// ── MY TASKS PAGE ───────────────────────────────────────────
+function renderMyTasks() {
+  const d = state.data.myTasks
+  if (!d) return '<div class="empty-state"><div class="icon">⏳</div><p>جارٍ التحميل...</p></div>'
+
+  const sections = [
+    { key: 'overdue',      label: '⚠️ متأخرة',           color: 'var(--red)',        items: d.overdue },
+    { key: 'today_tasks',  label: '📅 اليوم',             color: 'var(--gold)',       items: d.today_tasks },
+    { key: 'upcoming',     label: '🔜 خلال 7 أيام',       color: 'var(--blue)',       items: d.upcoming },
+    { key: 'all',          label: '📋 كل مهامي',          color: 'var(--gray-3)',     items: d.all },
+  ]
+
+  return sections.map(sec => `
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-header">
+        <span class="card-title" style="color:${sec.color}">${sec.label}</span>
+        <span class="badge" style="background:${sec.color}22;color:${sec.color}">
+          ${sec.items?.length || 0}
+        </span>
+      </div>
+      ${sec.items?.length ? `
+        <div>
+          ${sec.items.map(a => `
+            <div class="activity-row">
+              <div style="width:3px;border-radius:2px;background:${a.axis_color || 'var(--green-mid)'};align-self:stretch;flex-shrink:0"></div>
+              <div class="activity-content">
+                <div class="flex justify-between items-center">
+                  <div class="activity-title">${a.title}</div>
+                  ${badge(a.status)}
+                </div>
+                <div class="activity-meta">
+                  ${a.axis_name} › ${a.initiative_name}
+                  ${a.due_date ? ' • ' + formatDate(a.due_date) : ''}
+                </div>
+                ${a.first_step ? `<div style="font-size:12px;color:var(--blue);margin-top:4px">▶ ${a.first_step}</div>` : ''}
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0">
+                ${a.status !== 'done' ? `
+                  <button class="btn btn-primary btn-sm"
+                    onclick="quickStatus('${a.id}','in_progress')">بدأت</button>
+                  <button class="btn btn-gold btn-sm"
+                    onclick="quickStatus('${a.id}','done')">أنجزت</button>
+                ` : `<span class="text-success">✅ مكتمل</span>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `<div class="empty-state" style="padding:30px"><p>لا يوجد</p></div>`}
+    </div>
+  `).join('')
+}
+
+// ── AXES PAGE ───────────────────────────────────────────────
+function renderAxes() {
+  const d = state.data.axes
+  if (!d) return '<div class="empty-state"><p>جارٍ التحميل...</p></div>'
+
+  return (d.axes || []).map(ax => `
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-header" style="background:${ax.color};border-radius:10px 10px 0 0">
+        <span style="color:white;font-size:15px;font-weight:600">${ax.name}</span>
+        <div class="flex gap-8 items-center">
+          <span style="color:rgba(255,255,255,.7);font-size:13px">
+            ${ax.budget?.toLocaleString('ar-SA')} ريال
+          </span>
+          ${isAdmin() ? `
+            <button class="btn btn-sm" style="background:rgba(255,255,255,.2);color:white"
+              onclick="openAddInitiative('${ax.id}')">+ مبادرة</button>
+          ` : ''}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>المبادرة</th><th>المستهدف</th><th>الميزانية</th>
+            <th>المؤشر</th><th>المنجز</th><th>المتأخر</th>
+          </tr></thead>
+          <tbody>
+            ${(ax.initiatives || []).map(ini => `
+              <tr style="cursor:pointer" onclick="loadInitiativeActivities('${ax.id}','${ini.id}','${ini.name}')">
+                <td><strong>${ini.name}</strong></td>
+                <td class="text-muted">${ini.target || '—'}</td>
+                <td>${ini.budget?.toLocaleString('ar-SA') || '—'} ر</td>
+                <td class="text-muted">${ini.kpi_indicator || '—'}</td>
+                <td>${badge('done')} ${ini.done_activities || 0}</td>
+                <td>${ini.delayed_activities > 0 ? `<span class="text-danger">${ini.delayed_activities}</span>` : '—'}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" class="text-muted" style="padding:16px">لا توجد مبادرات</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `).join('')
+}
+
+// ── USERS PAGE ──────────────────────────────────────────────
+function renderUsers() {
+  const d = state.data.users
+  if (!d) return '<div class="empty-state"><p>جارٍ التحميل...</p></div>'
+
+  return `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">إدارة المستخدمين</span>
+        <button class="btn btn-primary" onclick="openAddUser()">+ موظف جديد</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>الاسم</th><th>الجوال</th><th>الدور</th><th>القسم</th>
+            <th>المهام</th><th>المنجز</th><th>آخر دخول</th><th></th>
+          </tr></thead>
+          <tbody>
+            ${(d.users || []).map(u => `
+              <tr>
+                <td><strong>${u.name}</strong></td>
+                <td dir="ltr">${u.phone}</td>
+                <td><span class="badge badge-${u.role === 'admin' ? 'done' : u.role === 'manager' ? 'in_progress' : 'pending'}">
+                  ${u.role === 'admin' ? 'مدير النظام' : u.role === 'manager' ? 'مدير' : 'موظف'}
+                </span></td>
+                <td class="text-muted">${u.department || '—'}</td>
+                <td>${u.total_tasks || 0}</td>
+                <td>${u.done_tasks || 0}</td>
+                <td class="text-muted">${formatDate(u.last_login)}</td>
+                <td>
+                  <button class="btn btn-outline btn-sm"
+                    onclick="openResetPassword('${u.id}','${u.name}')">إعادة كلمة المرور</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `
+}
+
+// ════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════
+
+function openModal(title, bodyHtml, footerHtml) {
+  const overlay = document.createElement('div')
+  overlay.className = 'modal-overlay'
+  overlay.id = 'modal-overlay'
+  overlay.innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">${title}</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">${bodyHtml}</div>
+      ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
+    </div>
+  `
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal() })
+  document.body.appendChild(overlay)
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay')?.remove()
+}
+
+// تحديث سريع للحالة
+async function quickStatus(id, newStatus) {
+  const note = newStatus === 'done' ? 'تم الإنجاز ✅' : 'بدأ التنفيذ'
+  try {
+    await api('PATCH', `/activities/${id}/status`, { status: newStatus, note })
+    await loadMyTasks()
+    document.getElementById('page-content').innerHTML = renderMyTasks()
+    bindPageEvents()
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+// تفاصيل نشاط مع تحديث الحالة
+async function openActivity(id) {
+  try {
+    const d = await api('GET', `/activities/${id}`)
+    const a = d.activity
+    const logs = d.logs || []
+    const canUpdate = a.owner_id === state.user?.id || isManager()
+
+    openModal(a.title, `
+      <div style="margin-bottom:16px">
+        <span class="badge badge-${a.status}">${STATUS_AR[a.status]}</span>
+        <span class="text-muted" style="margin-right:8px">${a.axis_name} › ${a.initiative_name}</span>
+      </div>
+      ${a.first_step ? `
+        <div style="background:var(--blue-pale);padding:12px;border-radius:8px;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--blue);font-weight:600">الخطوة الأولى</div>
+          <div style="font-size:14px;margin-top:4px">${a.first_step}</div>
+        </div>
+      ` : ''}
+      ${a.success_measure ? `
+        <div style="background:var(--green-pale);padding:12px;border-radius:8px;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--green-mid);font-weight:600">مقياس النجاح</div>
+          <div style="font-size:14px;margin-top:4px">${a.success_measure}</div>
+        </div>
+      ` : ''}
+      <div class="grid-2" style="margin-bottom:16px;gap:12px">
+        <div><span class="text-muted">الموعد: </span>${formatDate(a.due_date)}</div>
+        <div><span class="text-muted">المسؤول: </span>${a.owner_name || '—'}</div>
+        <div><span class="text-muted">التكرار: </span>${RECUR_AR[a.recurrence] || '—'}</div>
+        <div><span class="text-muted">الربع: </span>${a.quarter || '—'}</div>
+      </div>
+
+      ${canUpdate ? `
+        <div style="border-top:1px solid var(--gray-2);padding-top:16px">
+          <div class="form-group">
+            <label class="form-label">تحديث الحالة</label>
+            <select id="new-status" class="form-control">
+              ${Object.entries(STATUS_AR).map(([k,v]) =>
+                `<option value="${k}" ${k===a.status?'selected':''}>${v}</option>`
+              ).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ملاحظة</label>
+            <textarea id="status-note" class="form-control" rows="3"
+              placeholder="أضف ملاحظة اختيارية..."></textarea>
+          </div>
+        </div>
+      ` : ''}
+
+      ${logs.length ? `
+        <div style="border-top:1px solid var(--gray-2);padding-top:16px;margin-top:4px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:10px">سجل التحديثات</div>
+          ${logs.map(l => `
+            <div style="display:flex;gap:8px;margin-bottom:8px;font-size:13px">
+              <span class="text-muted">${formatDate(l.created_at)}</span>
+              <span>${l.user_name}</span>
+              ${badge(l.old_status)} ← ${badge(l.new_status)}
+              ${l.note ? `<span class="text-muted">— ${l.note}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    `, canUpdate ? `
+      <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+      <button class="btn btn-primary" onclick="saveStatus('${id}')">حفظ التحديث</button>
+    ` : `<button class="btn btn-outline" onclick="closeModal()">إغلاق</button>`)
+  } catch (e) {
+    alert(e.message)
+  }
+}
+
+async function saveStatus(id) {
+  const status = document.getElementById('new-status')?.value
+  const note = document.getElementById('status-note')?.value
+  try {
+    await api('PATCH', `/activities/${id}/status`, { status, note })
+    closeModal()
+    await refreshCurrentPage()
+    showToast('تم تحديث الحالة بنجاح')
+  } catch (e) { alert(e.message) }
+}
+
+function openAddUser() {
+  openModal('إضافة موظف جديد', `
+    <div class="form-group"><label class="form-label">الاسم الكامل</label>
+      <input id="u-name" class="form-control" placeholder="الاسم"></div>
+    <div class="form-group"><label class="form-label">رقم الجوال</label>
+      <input id="u-phone" class="form-control" dir="ltr" placeholder="05xxxxxxxx"></div>
+    <div class="form-group"><label class="form-label">كلمة المرور</label>
+      <input id="u-pass" type="password" class="form-control" placeholder="8 أحرف على الأقل"></div>
+    <div class="form-group"><label class="form-label">الدور</label>
+      <select id="u-role" class="form-control">
+        <option value="employee">موظف</option>
+        <option value="manager">مدير</option>
+        <option value="admin">مدير النظام</option>
+      </select></div>
+    <div class="form-group"><label class="form-label">القسم</label>
+      <input id="u-dept" class="form-control" placeholder="مثال: قسم الكفالات"></div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-primary" onclick="saveUser()">إضافة</button>
+  `)
+}
+
+async function saveUser() {
+  const name = document.getElementById('u-name').value
+  const phone = document.getElementById('u-phone').value
+  const password = document.getElementById('u-pass').value
+  const role = document.getElementById('u-role').value
+  const department = document.getElementById('u-dept').value
+  try {
+    await api('POST', '/users', { name, phone, password, role, department })
+    closeModal()
+    await loadUsers()
+    document.getElementById('page-content').innerHTML = renderUsers()
+    bindPageEvents()
+    showToast('تم إضافة الموظف بنجاح')
+  } catch (e) { alert(e.message) }
+}
+
+function openResetPassword(id, name) {
+  openModal(`إعادة كلمة مرور: ${name}`, `
+    <div class="form-group"><label class="form-label">كلمة المرور الجديدة</label>
+      <input id="new-pass" type="password" class="form-control" placeholder="8 أحرف على الأقل">
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-danger" onclick="doResetPassword('${id}')">إعادة التعيين</button>
+  `)
+}
+
+async function doResetPassword(id) {
+  const p = document.getElementById('new-pass').value
+  try {
+    await api('POST', `/users/${id}/reset-password`, { new_password: p })
+    closeModal()
+    showToast('تم إعادة تعيين كلمة المرور')
+  } catch (e) { alert(e.message) }
+}
+
+async function loadInitiativeActivities(axisId, iniId, iniName) {
+  try {
+    const d = await api('GET', `/axes/${axisId}/initiatives/${iniId}/activities`)
+    openModal(`أنشطة: ${iniName}`, `
+      ${d.activities?.length ? `
+        <div>
+          ${d.activities.map(a => `
+            <div class="activity-row" style="cursor:pointer" onclick="closeModal();openActivity('${a.id}')">
+              <div class="activity-content">
+                <div class="flex justify-between">
+                  <div class="activity-title">${a.title}</div>
+                  ${badge(a.status)}
+                </div>
+                <div class="activity-meta">
+                  ${a.owner_name || 'غير محدد'} • ${formatDate(a.due_date)}
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<div class="empty-state" style="padding:30px"><p>لا توجد أنشطة</p></div>'}
+    `, `<button class="btn btn-outline" onclick="closeModal()">إغلاق</button>`)
+  } catch (e) { alert(e.message) }
+}
+
+// ════════════════════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.createElement('div')
+  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--green-dark);color:white;padding:12px 24px;border-radius:8px;
+    font-size:14px;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.2);`
+  t.textContent = msg
+  document.body.appendChild(t)
+  setTimeout(() => t.remove(), 3000)
+}
+
+// ════════════════════════════════════════════════════════════
+// ROUTING & RENDER
+// ════════════════════════════════════════════════════════════
+function isAdmin() { return state.user?.role === 'admin' }
+function isManager() { return ['admin','manager'].includes(state.user?.role) }
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'لوحة التحكم', icon: '📊', roles: ['admin','manager'] },
+  { id: 'my-tasks',  label: 'مهامي',        icon: '✅', roles: ['admin','manager','employee'] },
+  { id: 'axes',      label: 'المحاور',       icon: '🗂',  roles: ['admin','manager','employee'] },
+  { id: 'users',     label: 'المستخدمون',    icon: '👥', roles: ['admin'] },
+]
+
+async function navigate(page) {
+  state.page = page
+  updateSidebarActive()
+  const content = document.getElementById('page-content')
+  if (content) content.innerHTML = '<div class="empty-state"><p>⏳ جارٍ التحميل...</p></div>'
+
+  try {
+    if (page === 'dashboard') { await loadDashboard(); }
+    if (page === 'my-tasks')  { await loadMyTasks(); }
+    if (page === 'axes')      { await loadAxes(); }
+    if (page === 'users')     { await loadUsers(); }
+  } catch (e) { console.error(e) }
+
+  if (content) {
+    const titles = { dashboard: 'لوحة التحكم', 'my-tasks': 'مهامي', axes: 'المحاور والمبادرات', users: 'إدارة المستخدمين' }
+    document.querySelector('.topbar-title').textContent = titles[page] || ''
+    content.innerHTML = page === 'dashboard' ? renderDashboard()
+      : page === 'my-tasks' ? renderMyTasks()
+      : page === 'axes'     ? renderAxes()
+      : page === 'users'    ? renderUsers()
+      : ''
+    bindPageEvents()
+  }
+}
+
+async function refreshCurrentPage() {
+  await navigate(state.page)
+}
+
+function updateSidebarActive() {
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === state.page)
+  })
+}
+
+function bindPageEvents() {
+  // Already handled via onclick attributes
+}
+
+// ════════════════════════════════════════════════════════════
+// MAIN RENDER
+// ════════════════════════════════════════════════════════════
+async function render() {
+  const root = document.getElementById('root')
+
+  if (!state.token || !state.user) {
+    root.innerHTML = renderLogin()
+    document.getElementById('btn-login')?.addEventListener('click', async () => {
+      const phone = document.getElementById('inp-phone').value
+      const pass  = document.getElementById('inp-pass').value
+      const errEl = document.getElementById('login-error')
+      try {
+        errEl.innerHTML = ''
+        await login(phone, pass)
+      } catch (e) {
+        errEl.innerHTML = `<div class="alert alert-danger">${e.message}</div>`
+      }
+    })
+    document.getElementById('inp-pass')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('btn-login').click()
+    })
+    return
+  }
+
+  const visibleNav = NAV_ITEMS.filter(n => n.roles.includes(state.user.role))
+
+  root.innerHTML = `
+    <div id="app">
+      <aside id="sidebar">
+        <div class="sidebar-logo">
+          <div class="org-name">جمعية البر الخيرية بصبيا</div>
+          <div class="sys-name">نظام متابعة الخطة 2026</div>
+        </div>
+        <nav class="sidebar-nav">
+          <div class="nav-section">القوائم الرئيسية</div>
+          ${visibleNav.map(n => `
+            <div class="nav-item ${state.page === n.id ? 'active' : ''}"
+              data-page="${n.id}" onclick="navigate('${n.id}')">
+              <span class="nav-icon">${n.icon}</span>
+              <span>${n.label}</span>
+            </div>
+          `).join('')}
+        </nav>
+        <div class="sidebar-user">
+          <div class="user-name">${state.user.name}</div>
+          <div class="user-role">${state.user.department || state.user.role}</div>
+        </div>
+      </aside>
+      <main id="main">
+        <div id="topbar">
+          <span class="topbar-title">لوحة التحكم</span>
+          <div class="topbar-actions">
+            <span class="text-muted">${state.user.name}</span>
+            <button class="btn-logout" onclick="logout()">تسجيل الخروج</button>
+          </div>
+        </div>
+        <div id="content">
+          <div id="page-content"></div>
+        </div>
+      </main>
+    </div>
+  `
+
+  await navigate(state.page)
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+;(async () => {
+  if (state.token) await loadMe()
+  render()
+})()
+</script>
+</body>
+</html>
