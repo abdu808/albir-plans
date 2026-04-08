@@ -40,6 +40,7 @@ app.use('/api/tasks',         require('./routes/tasks'))
 app.use('/api/dashboard',     require('./routes/dashboard'))
 app.use('/api/users',         require('./routes/users'))
 app.use('/api/notifications', require('./routes/notifications'))
+app.use('/api/strategy',      require('./routes/strategy'))
 
 // 404 API
 app.use('/api/*', (_, res) => res.status(404).json({ error: 'المسار غير موجود' }))

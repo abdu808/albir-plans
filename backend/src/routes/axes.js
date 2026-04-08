@@ -5,6 +5,11 @@ const { auth, requireRole } = require('../middleware/auth')
 // ── المحاور مع المبادرات والإحصاء
 router.get('/', auth, async (req, res) => {
   try {
+    const { plan_id } = req.query
+
+    const planFilter = plan_id ? 'AND ax.operational_plan_id=$1' : ''
+    const planParams = plan_id ? [plan_id] : []
+
     const { rows: axes } = await query(`
       SELECT ax.*,
         COUNT(DISTINCT ini.id) AS initiatives_count,
@@ -16,10 +21,13 @@ router.get('/', auth, async (req, res) => {
       FROM axes ax
       LEFT JOIN initiatives ini ON ini.axis_id=ax.id AND ini.is_active=true
       LEFT JOIN tasks t ON t.initiative_id=ini.id
-      WHERE ax.is_active=true
+      WHERE ax.is_active=true ${planFilter}
       GROUP BY ax.id
       ORDER BY ax.sort_order
-    `)
+    `, planParams)
+
+    const axisIds = axes.map(ax => ax.id)
+    if (!axisIds.length) return res.json({ axes: [] })
 
     const { rows: initiatives } = await query(`
       SELECT ini.*,
@@ -40,10 +48,10 @@ router.get('/', auth, async (req, res) => {
       LEFT JOIN users u ON ini.responsible_id=u.id
       LEFT JOIN axes ax ON ini.axis_id=ax.id
       LEFT JOIN tasks t ON t.initiative_id=ini.id
-      WHERE ini.is_active=true
+      WHERE ini.is_active=true AND ini.axis_id = ANY($1::uuid[])
       GROUP BY ini.id, u.name, ax.color
       ORDER BY ini.sort_order
-    `)
+    `, [axisIds])
 
     // دمج المبادرات مع محاورها
     const result = axes.map(ax => ({
@@ -84,11 +92,12 @@ router.get('/:axisId/initiatives/:iniId/tasks', auth, async (req, res) => {
 // ── إنشاء محور
 router.post('/', auth, requireRole('planning_manager'), async (req, res) => {
   try {
-    const { name, priority, budget, color, sort_order } = req.body
+    const { operational_plan_id, name, priority, budget, color, sort_order } = req.body
+    if (!operational_plan_id) return res.status(400).json({ error: 'operational_plan_id مطلوب' })
     const { rows } = await query(`
-      INSERT INTO axes (name, priority, budget, color, sort_order)
-      VALUES ($1,$2,$3,$4,$5) RETURNING *
-    `, [name, priority||'medium', budget||0, color||'#1A5C38', sort_order||0])
+      INSERT INTO axes (operational_plan_id, name, priority, budget, color, sort_order)
+      VALUES ($1,$2,$3,$4,$5,$6) RETURNING *
+    `, [operational_plan_id, name, priority||'medium', budget||0, color||'#1A5C38', sort_order||0])
     res.status(201).json({ axis: rows[0] })
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' })
