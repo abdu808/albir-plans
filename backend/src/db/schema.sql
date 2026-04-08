@@ -2,8 +2,6 @@
 -- نظام الإدارة الاستراتيجية والتشغيلية الموحد
 -- ══════════════════════════════════════════════════════════
 
-DROP SCHEMA public CASCADE;
-CREATE SCHEMA public;
 
 -- ── المستخدمون
 CREATE TABLE IF NOT EXISTS users (

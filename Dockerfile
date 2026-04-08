@@ -12,5 +12,6 @@ RUN npm install --production
 COPY backend/ ./
 COPY --from=frontend-builder /frontend/dist ./frontend/dist
 RUN mkdir -p uploads
+RUN chmod +x entrypoint.sh
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["sh", "entrypoint.sh"]
