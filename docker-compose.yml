@@ -1,0 +1,66 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: albir_v2_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: albir_plans_v2
+      POSTGRES_USER: albir_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U albir_user -d albir_plans_v2"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: albir_v2_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://albir_user:${DB_PASSWORD}@postgres:5432/albir_plans_v2
+      JWT_SECRET: ${JWT_SECRET}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      NODE_ENV: production
+      PORT: 3000
+      APP_URL: https://plans.aqiltech.sa
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER}
+      EVOLUTION_API_URL: ${EVOLUTION_API_URL}
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE}
+      META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN}
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - internal
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.albir-v2.rule=Host(`plans.aqiltech.sa`)"
+      - "traefik.http.routers.albir-v2.entrypoints=https"
+      - "traefik.http.routers.albir-v2.tls=true"
+      - "traefik.http.routers.albir-v2.tls.certresolver=letsencrypt"
+      - "traefik.http.services.albir-v2.loadbalancer.server.port=3000"
+      - "traefik.http.routers.albir-v2-http.rule=Host(`plans.aqiltech.sa`)"
+      - "traefik.http.routers.albir-v2-http.entrypoints=http"
+      - "traefik.http.routers.albir-v2-http.middlewares=albir-redirect"
+      - "traefik.http.middlewares.albir-redirect.redirectscheme.scheme=https"
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  internal:
+    driver: bridge
+  coolify:
+    external: true
